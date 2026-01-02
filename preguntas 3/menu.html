@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wallet - Menú principal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-4">
+    <h2 class="mb-3">Menú Principal</h2>
+
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5 class="card-title mb-1">Saldo actual</h5>
+        <!-- 1) Agrego id para poder cambiarlo con JS -->
+        <p id="saldo" class="display-6 text-success mb-0">$ 0,00</p>
+      </div>
+    </div>
+
+    <!-- 2) Paso de <a> a <button> con ids -->
+    <div class="d-grid gap-3 d-md-block">
+      <button id="btnDeposit" class="btn btn-success me-md-2 mb-2">Depositar</button>
+      <button id="btnSend"    class="btn btn-warning me-md-2 mb-2">Enviar Dinero</button>
+      <button id="btnMov"     class="btn btn-info mb-2">Últimos Movimientos</button>
+    </div>
+
+    <!-- acá mostraremos el mensaje "redirigiendo..." -->
+    <div id="mensaje" class="mt-3"></div>
+  </div>
+
+  <script>
+    const saldoEl = document.getElementById("saldo");
+    const msgEl   = document.getElementById("mensaje");
+
+    // Cargar saldo desde localStorage
+    function cargarSaldo() {
+      const balance = Number(localStorage.getItem("balance") || 0);
+      saldoEl.textContent = "$ " + balance.toFixed(2);
+    }
+
+    function redirigir(texto, url) {
+      msgEl.className = "alert alert-info";
+      msgEl.textContent = "Redirigiendo a " + texto + "...";
+      setTimeout(() => { window.location.href = url; }, 800);
+    }
+
+    document.getElementById("btnDeposit").addEventListener("click", () => {
+      redirigir("Depositar", "deposit.html");
+    });
+
+    document.getElementById("btnSend").addEventListener("click", () => {
+      redirigir("Enviar Dinero", "sendmoney.html");
+    });
+
+    document.getElementById("btnMov").addEventListener("click", () => {
+      redirigir("Últimos Movimientos", "transactions.html");
+    });
+
+    cargarSaldo();
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

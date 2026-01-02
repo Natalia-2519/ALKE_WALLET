@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wallet - Enviar dinero</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-4">
+    <h2 class="mb-4">Enviar Dinero</h2>
+
+    <div id="msg" class="mb-3"></div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <!-- selector de contacto -->
+        <div class="mb-3">
+          <label class="form-label">Seleccionar contacto</label>
+          <select id="contactSelect" class="form-select">
+            <option value="">-- Elegir contacto --</option>
+          </select>
+        </div>
+
+        <!-- monto -->
+        <div class="mb-3">
+          <label class="form-label" for="amount">Monto a enviar</label>
+          <input type="number" id="amount" class="form-control" min="1" placeholder="Ingrese el monto">
+        </div>
+
+        <button type="button" id="btnAddContact" class="btn btn-outline-secondary me-2"
+                data-bs-toggle="modal" data-bs-target="#newContactModal">
+          Agregar nuevo contacto
+        </button>
+        <button type="button" id="btnSendMoney" class="btn btn-primary">
+          Enviar dinero
+        </button>
+      </div>
+    </div>
+
+    <a href="menu.html" class="btn btn-outline-secondary">Volver al Menú Principal</a>
+  </div>
+
+  <!-- Modal nuevo contacto -->
+  <div class="modal fade" id="newContactModal" tabindex="-1" aria-labelledby="newContactLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="newContactLabel">Agregar nuevo contacto</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <form id="contactForm">
+            <div class="mb-3">
+              <label for="contactName" class="form-label">Nombre y apellido</label>
+              <input type="text" id="contactName" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label for="contactCBU" class="form-label">Número de CBU</label>
+              <input type="text" id="contactCBU" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label for="contactAlias" class="form-label">Alias</label>
+              <input type="text" id="contactAlias" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label for="contactBank" class="form-label">Banco</label>
+              <input type="text" id="contactBank" class="form-control" required>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+          <button type="button" id="btnSaveContact" class="btn btn-primary">Guardar contacto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script>
+    const msg           = document.getElementById("msg");
+    const selectContact = document.getElementById("contactSelect");
+
+    function mostrarMensaje(tipo, texto) {
+      msg.className = "alert alert-" + tipo;
+      msg.textContent = texto;
+    }
+
+    function cargarContactos() {
+      const contactos = JSON.parse(localStorage.getItem("contacts") || "[]");
+      selectContact.innerHTML = '<option value="">-- Elegir contacto --</option>';
+      contactos.forEach((c, index) => {
+        const opt = document.createElement("option");
+        opt.value = index;
+        opt.textContent = `${c.nombre} - ${c.alias}`;
+        selectContact.appendChild(opt);
+      });
+    }
+
+    // Guardar contacto desde el modal
+    document.getElementById("btnSaveContact").addEventListener("click", () => {
+      const nombre = document.getElementById("contactName").value.trim();
+      const cbu    = document.getElementById("contactCBU").value.trim();
+      const alias  = document.getElementById("contactAlias").value.trim();
+      const banco  = document.getElementById("contactBank").value.trim();
+
+      if (!nombre || !cbu || !alias || !banco) {
+        alert("Completa todos los campos del contacto.");
+        return;
+      }
+
+      const contactos = JSON.parse(localStorage.getItem("contacts") || "[]");
+      contactos.push({ nombre, cbu, alias, banco });
+      localStorage.setItem("contacts", JSON.stringify(contactos));
+
+      // limpiar formulario y cerrar modal
+      document.getElementById("contactForm").reset();
+      const modal = bootstrap.Modal.getInstance(document.getElementById("newContactModal"));
+      modal.hide();
+
+      cargarContactos();
+      mostrarMensaje("success", "Contacto agregado correctamente.");
+    });
+
+    // Enviar dinero
+    document.getElementById("btnSendMoney").addEventListener("click", () => {
+      const idx   = selectContact.value;
+      const monto = Number(document.getElementById("amount").value);
+
+      if (idx === "") {
+        mostrarMensaje("danger", "Selecciona un contacto.");
+        return;
+      }
+      if (!monto || monto <= 0) {
+        mostrarMensaje("danger", "Ingresa un monto válido.");
+        return;
+      }
+
+      let balance = Number(localStorage.getItem("balance") || 0);
+      if (monto > balance) {
+        mostrarMensaje("danger", "Saldo insuficiente.");
+        return;
+      }
+
+      const contactos = JSON.parse(localStorage.getItem("contacts") || "[]");
+      const contacto  = contactos[idx];
+
+      // actualizar saldo
+      balance -= monto;
+      localStorage.setItem("balance", String(balance));
+
+      // guardar movimiento
+      const movimientos = JSON.parse(localStorage.getItem("transactions") || "[]");
+      movimientos.push({
+        tipo: "Envío",
+        monto: -monto,
+        destinatario: contacto.nombre,
+        fecha: new Date().toLocaleString()
+      });
+      localStorage.setItem("transactions", JSON.stringify(movimientos));
+
+      mostrarMensaje("success", `Dinero enviado a ${contacto.nombre}. Redirigiendo al menú...`);
+
+      setTimeout(() => { window.location.href = "menu.html"; }, 1000);
+    });
+
+    cargarContactos();
+  </script>
+
+ <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
+
